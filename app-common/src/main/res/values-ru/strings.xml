@@ -319,4 +319,35 @@
     <string name="pdf_page_indicator">Страница %1$d / %2$d</string>
     <string name="pdf_page_render_failed">Не удалось отобразить страницу %1$d</string>
     <string name="pdf_page_content_description">Страница %1$d</string>
+
+    <string name="clone_path_to_other_pane">Клонировать путь на соседнюю панель</string>
+    <string name="mass_rename_confirm_title">Переименовать: %1$d</string>
+    <string name="mass_rename_confirm_message">Будет переименовано объектов: %1$d из %2$d.</string>
+    <string name="mass_rename_rules">Правила из образца</string>
+    <string name="mass_rename_number_word">число</string>
+    <string name="mass_rename_number_pattern">%1$s%2$s%3$s</string>
+    <string name="mass_rename_quoted">«%1$s»</string>
+    <string name="mass_rename_pattern_toggle">Как шаблон числа</string>
+    <string name="mass_rename_exact_toggle">Точное совпадение</string>
+    <string name="mass_rename_skip">Не применять</string>
+    <string name="mass_rename_occurrences_title">Выбор вхождений</string>
+    <string name="mass_rename_occurrences_hint">Выберите, какое вхождение меняет каждое правило. Если такого вхождения в названии нет, правило для него пропускается.</string>
+    <string name="mass_rename_sample_note">Образец — как вы изменили</string>
+    <string name="mass_rename_global_prefix">Все: %1$s</string>
+    <string name="mass_rename_problem_empty">Название станет пустым</string>
+    <string name="mass_rename_problem_invalid">Название содержит недопустимый символ</string>
+    <string name="mass_rename_problem_too_long">Название слишком длинное</string>
+    <string name="mass_rename_problem_collision">Название совпадёт с другим объектом</string>
+    <string name="mass_rename_problem_cycle">Названия образовали бы цикл</string>
+    <string name="mass_rename_problem_not_writable">Нет доступа на запись</string>
+    <string name="mass_rename_problem_cannot_check">Не удалось проверить папку</string>
+    <string name="mass_rename_done">Переименовано: %1$d</string>
+    <string name="mass_rename_nothing">Нечего переименовывать</string>
+    <string name="mass_rename_result_title">Результат переименования</string>
+    <string name="mass_rename_result_summary">Переименовано: %1$d\nНе удалось: %2$d</string>
+    <string name="mass_rename_result_failed_heading">Не переименованы:</string>
+    <string name="mass_rename_undo_done">Переименования отменены: %1$d</string>
+    <string name="mass_rename_undo_failed">Не удалось отменить: %1$d</string>
+    <string name="icon_only_menus_title">Меню только с иконками</string>
+    <string name="icon_only_menus_summary">Показывать действия в меню файлов и папок только значками</string>
 </resources>

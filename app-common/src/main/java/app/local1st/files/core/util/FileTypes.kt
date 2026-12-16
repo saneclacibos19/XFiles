@@ -28,6 +28,19 @@ object FileTypes {
         "ini", "conf", "properties", "log", "csv", "gradle", "pro", "sql", "srt",
     )
 
+    // Formats MimeTypeMap does not always know. `.ts` is deliberately absent: the same
+    // extension is TypeScript, and only its video MIME marks it as a transport stream.
+    private val videoExtensions = setOf(
+        "mp4", "mkv", "avi", "mov", "webm", "m4v", "3gp", "3g2", "flv", "wmv",
+        "mpg", "mpeg", "m2ts", "mts", "ogv",
+    )
+    private val audioExtensions = setOf(
+        "mp3", "flac", "wav", "aac", "ogg", "oga", "m4a", "opus", "wma", "mka", "mid", "midi",
+    )
+    private val imageExtensions = setOf(
+        "jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif", "svg", "tif", "tiff", "avif",
+    )
+
     fun mimeOf(name: String): String? {
         val ext = name.substringAfterLast('.', "").lowercase()
         if (ext.isEmpty()) return null
@@ -59,10 +72,20 @@ object FileTypes {
             ext == "db" || ext == "sqlite" || ext == "sqlite3" -> FileCategory.DATABASE
             ext in archiveExtensions -> FileCategory.ARCHIVE
             ext == "pdf" -> FileCategory.PDF
-            mime == null -> if (ext in textExtensions) FileCategory.TEXT else FileCategory.GENERIC
+            mime == null -> when {
+                ext in textExtensions -> FileCategory.TEXT
+                ext in videoExtensions -> FileCategory.VIDEO
+                ext in audioExtensions -> FileCategory.AUDIO
+                ext in imageExtensions -> FileCategory.IMAGE
+                else -> FileCategory.GENERIC
+            }
             mime.startsWith("image/") -> FileCategory.IMAGE
             mime.startsWith("video/") -> FileCategory.VIDEO
             mime.startsWith("audio/") -> FileCategory.AUDIO
+            // Formats the platform MIME map misses still get the right icon and viewer.
+            ext in videoExtensions -> FileCategory.VIDEO
+            ext in audioExtensions -> FileCategory.AUDIO
+            ext in imageExtensions -> FileCategory.IMAGE
             // .ts is TypeScript or MPEG-TS. Generic MIME is too common on transport
             // streams to treat as editable text.
             ext in textExtensions ->

@@ -113,6 +113,7 @@ import app.local1st.files.ui.browser.PaneView
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import app.local1st.files.ui.dialogs.paneLocationPath
+import app.local1st.files.ui.components.DnaHelixIcon
 import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.dialogs.DialogRequest
 
@@ -406,6 +407,14 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                                 modifier = Modifier.testTag("xfiles_move_to"),
                             ) {
                                 vm.copySelection(move = true)
+                            }
+                            TooltipIconButton(
+                                label = stringResource(R.string.clone_path_to_other_pane),
+                                icon = DnaHelixIcon,
+                                enabled = selectionCount == 1,
+                                modifier = Modifier.testTag("xfiles_clone_path"),
+                            ) {
+                                vm.cloneSelectionPathToOtherPane()
                             }
                             if (canRestoreSelection) {
                                 TooltipIconButton(

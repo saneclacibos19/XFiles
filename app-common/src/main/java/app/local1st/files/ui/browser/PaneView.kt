@@ -51,8 +51,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -201,6 +204,27 @@ fun PaneView(
         controller.onScrollRequestHandled(request, shown = true)
     }
 
+    // Drag-select: a hold on a row's selection toggle, then drag, selects rows the finger crosses.
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val dragRows = rememberUpdatedState(rows)
+    val dragActivate = rememberUpdatedState(onActivate)
+    val dragEnabled = rememberUpdatedState(!state.snapshotOnly)
+    val selectionDrag = remember(controller, listState, motionScope, density, layoutDirection) {
+        SelectionDrag(
+            scope = motionScope,
+            listState = listState,
+            controller = controller,
+            rows = { dragRows.value },
+            density = density,
+            layoutDirection = layoutDirection,
+            onStart = {
+                dragActivate.value()
+                controller.clearHighlight()
+            },
+        )
+    }
+
     val paneColor = if (active) MaterialTheme.colorScheme.surface
     else MaterialTheme.colorScheme.surfaceContainerLow
     // The rows pass under the status bar and the header's pills through a progressive blur,
@@ -240,7 +264,10 @@ fun PaneView(
                         // Without a blur (before Android 13) the Surface's colour already shows, and
                         // a second fill would cost every frame.
                         .backdropSource(backdrop)
-                        .then(if (backdrop != null) Modifier.background(paneColor) else Modifier),
+                        .then(if (backdrop != null) Modifier.background(paneColor) else Modifier)
+                        .pointerInput(selectionDrag) {
+                            selectDragGestures(selectionDrag) { dragEnabled.value }
+                        },
                 ) {
                     LazyColumn(
                         state = listState,
@@ -268,6 +295,8 @@ fun PaneView(
                                     onOpenEntry(node.entry)
                                 },
                                 onLongClick = {
+                                    // A hold on the selection mark is drag-select, not the row menu.
+                                    if (selectionDrag.isPressingCircle()) return@EntryRow
                                     onActivate()
                                     controller.clearHighlight()
                                     onEntryMenu(node.entry)
