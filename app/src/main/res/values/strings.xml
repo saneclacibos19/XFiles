@@ -331,4 +331,5 @@
     <string name="search_presets_apps_scope_note">Searches installed and system apps</string>
     <string name="search_presets_apps_failed">Could not list apps</string>
     <string name="search_presets_open_folder">Open containing folder</string>
+    <string name="mass_rename_remove_fragments">Fragments to remove (space-separated)</string>
 </resources>

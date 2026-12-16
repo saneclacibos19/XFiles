@@ -9,6 +9,21 @@ import org.junit.Test
 
 class MassRenameTest {
 
+    @Test
+    fun explicitFragmentsAreLiteralAndNumbersOnlyMatchAtTheEnd() {
+        val rules = removalRules("-  _ (1) -")
+        assertEquals(3, rules.size)
+        val plan = RenamePlan("", "", "", false, rules)
+        val targets = listOf(
+            target("a", "My-Photo_ (12).jpg"),
+            target("b", "Photo (2) copy.jpg"),
+            target("c", "Report (draft).pdf"),
+            target("d", "Photo (2) (3).jpg"),
+        )
+        assertEquals(mapOf("a" to "MyPhoto.jpg", "b" to "Photo (2) copy.jpg",
+            "c" to "Report (draft).pdf", "d" to "Photo (2).jpg"), finalNames(plan, targets))
+    }
+
     private fun target(
         id: String,
         name: String,

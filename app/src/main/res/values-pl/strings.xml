@@ -335,4 +335,5 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="mass_rename_undo_failed">Nie udało się cofnąć: %1$d</string>
     <string name="icon_only_menus_title">Menu tylko z ikonami</string>
     <string name="icon_only_menus_summary">Pokazuj działania w menu plików i folderów tylko jako ikony</string>
+    <string name="mass_rename_remove_fragments">Fragmenty do usunięcia (oddziel spacjami)</string>
 </resources>

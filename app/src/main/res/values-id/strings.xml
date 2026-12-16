@@ -333,4 +333,5 @@ Pasang dulu lokasi itu sebagai folder di aplikasi lain — RCX (rclone), Nextclo
     <string name="mass_rename_undo_failed">Tidak dapat membatalkan: %1$d</string>
     <string name="icon_only_menus_title">Menu hanya ikon</string>
     <string name="icon_only_menus_summary">Tampilkan tindakan di menu file dan folder hanya sebagai ikon</string>
+    <string name="mass_rename_remove_fragments">Bagian yang dihapus (pisahkan dengan spasi)</string>
 </resources>

@@ -541,6 +541,7 @@ internal fun NameDialog(
     selectStem: Boolean = false,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
+    extraField: (@Composable () -> Unit)? = null,
 ) {
     var value by remember(initial, selectStem) {
         val cursor = if (selectStem) initial.substringBeforeLast('.', initial).length else initial.length
@@ -564,12 +565,15 @@ internal fun NameDialog(
         // A title can name a folder. Uncapped, a long name pushes the field and buttons out.
         title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = value,
                 onValueChange = { value = it },
                 singleLine = true,
                 modifier = Modifier.focusRequester(focusRequester).fillMaxWidth(),
             )
+            extraField?.invoke()
+            }
         },
         confirmButton = {
             Button(

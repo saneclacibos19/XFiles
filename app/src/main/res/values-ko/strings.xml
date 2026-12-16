@@ -333,4 +333,5 @@
     <string name="mass_rename_undo_failed">취소할 수 없습니다: %1$d</string>
     <string name="icon_only_menus_title">아이콘만 있는 메뉴</string>
     <string name="icon_only_menus_summary">파일 및 폴더 메뉴의 작업을 아이콘으로만 표시합니다</string>
+    <string name="mass_rename_remove_fragments">삭제할 문자열 (공백으로 구분)</string>
 </resources>

@@ -333,4 +333,5 @@
     <string name="mass_rename_undo_failed">无法撤销：%1$d</string>
     <string name="icon_only_menus_title">仅图标菜单</string>
     <string name="icon_only_menus_summary">文件和文件夹菜单中的操作仅显示图标</string>
+    <string name="mass_rename_remove_fragments">要删除的片段（用空格分隔）</string>
 </resources>

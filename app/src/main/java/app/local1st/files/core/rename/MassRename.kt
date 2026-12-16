@@ -220,13 +220,22 @@ fun buildRenamePlan(
     return RenamePlan(sampleId, sampleOriginalName, sampleFinalName, sampleIsDirectory, rules)
 }
 
+/** Whitespace separates literal fragments; a parenthesized number means a numeric suffix. */
+internal fun removalRules(input: String): List<RenameRule> =
+    input.split(Regex("\\s+")).filter { it.isNotBlank() }.distinct().mapIndexed { index, token ->
+        val number = NUMBER_GROUP.matches(token)
+        RenameRule(index, token, "", 1, number,
+            numberPrefix = "(".takeIf { number }, numberSuffix = ")".takeIf { number })
+    }
+
 /** Non-overlapping matches of [rule] in a stem, left to right. */
 fun matches(rule: RenameRule, stem: String): List<IntRange> {
     val found = mutableListOf<IntRange>()
     if (rule.flexible && rule.canGeneralize) {
         val regex = Pattern.compile(
-            Pattern.quote(rule.numberPrefix.orEmpty()) + "\\d+" +
-                Pattern.quote(rule.numberSuffix.orEmpty()),
+            (if (rule.atEnd) "[ \\t]*" else "") +
+                 Pattern.quote(rule.numberPrefix.orEmpty().let { if (rule.atEnd) it.trimStart() else it }) + "\\d+" +
+                Pattern.quote(rule.numberSuffix.orEmpty()) + if (rule.atEnd) "\\z" else "",
         )
         val matcher = regex.matcher(stem)
         while (matcher.find()) {
@@ -236,6 +245,14 @@ fun matches(rule: RenameRule, stem: String): List<IntRange> {
     }
     val needle = rule.oldText
     if (needle.isEmpty()) return found
+    if (rule.atEnd && rule.canGeneralize) {
+        if (stem.endsWith(needle)) {
+            var start = stem.length - needle.length
+            while (start > 0 && stem[start - 1] in " \t") start--
+            found += start until stem.length
+        }
+        return found
+    }
     var from = 0
     while (true) {
         val at = stem.indexOf(needle, from)

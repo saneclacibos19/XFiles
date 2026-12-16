@@ -333,4 +333,5 @@ Monta prima quella posizione come cartella in un’altra app — RCX (rclone), N
     <string name="mass_rename_undo_failed">Impossibile annullare: %1$d</string>
     <string name="icon_only_menus_title">Menu solo icone</string>
     <string name="icon_only_menus_summary">Mostra le azioni nei menu di file e cartelle solo come icone</string>
+    <string name="mass_rename_remove_fragments">Parti da rimuovere (separate da spazi)</string>
 </resources>

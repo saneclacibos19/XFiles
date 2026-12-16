@@ -336,4 +336,5 @@
     <string name="search_presets_apps_scope_note">Поиск по установленным и системным приложениям</string>
     <string name="search_presets_apps_failed">Не удалось получить список приложений</string>
     <string name="search_presets_open_folder">Открыть папку с файлом</string>
+    <string name="mass_rename_remove_fragments">Что удалить (через пробел)</string>
 </resources>

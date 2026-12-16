@@ -333,4 +333,5 @@ Montez d’abord cet emplacement comme dossier dans une autre appli — RCX (rcl
     <string name="mass_rename_undo_failed">Impossible d\'annuler : %1$d</string>
     <string name="icon_only_menus_title">Menus en icônes seules</string>
     <string name="icon_only_menus_summary">Afficher uniquement les icônes des actions dans les menus de fichiers et de dossiers</string>
+    <string name="mass_rename_remove_fragments">Fragments à supprimer (séparés par des espaces)</string>
 </resources>

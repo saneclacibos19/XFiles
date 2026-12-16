@@ -337,4 +337,5 @@
     <string name="mass_rename_undo_failed">تعذّر التراجع: %1$d</string>
     <string name="icon_only_menus_title">قوائم بالأيقونات فقط</string>
     <string name="icon_only_menus_summary">إظهار إجراءات قوائم الملفات والمجلدات كأيقونات فقط</string>
+    <string name="mass_rename_remove_fragments">مقاطع للحذف (تفصلها مسافات)</string>
 </resources>

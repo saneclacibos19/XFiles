@@ -333,4 +333,5 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="mass_rename_undo_failed">No se pudo deshacer: %1$d</string>
     <string name="icon_only_menus_title">Menús solo con iconos</string>
     <string name="icon_only_menus_summary">Mostrar las acciones de los menús de archivos y carpetas solo como iconos</string>
+    <string name="mass_rename_remove_fragments">Fragmentos que quitar (separados por espacios)</string>
 </resources>

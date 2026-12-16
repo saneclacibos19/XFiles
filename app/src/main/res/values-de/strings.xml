@@ -333,4 +333,5 @@ Hängen Sie den Ort zuerst in einer anderen App als Ordner ein — RCX (rclone),
     <string name="mass_rename_undo_failed">Rückgängig machen fehlgeschlagen: %1$d</string>
     <string name="icon_only_menus_title">Menüs nur mit Symbolen</string>
     <string name="icon_only_menus_summary">Aktionen in Datei- und Ordner-Menüs nur als Symbole anzeigen</string>
+    <string name="mass_rename_remove_fragments">Zu entfernende Teile (mit Leerzeichen trennen)</string>
 </resources>

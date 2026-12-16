@@ -333,4 +333,5 @@ Koppel die locatie eerst in een andere app als map — RCX (rclone), Nextcloud, 
     <string name="mass_rename_undo_failed">Kan niet ongedaan maken: %1$d</string>
     <string name="icon_only_menus_title">Menu\'s met alleen pictogrammen</string>
     <string name="icon_only_menus_summary">Acties in bestands- en mapmenu\'s alleen als pictogrammen tonen</string>
+    <string name="mass_rename_remove_fragments">Te verwijderen delen (gescheiden door spaties)</string>
 </resources>

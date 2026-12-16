@@ -332,4 +332,5 @@
     <string name="mass_rename_undo_failed">取り消せませんでした: %1$d</string>
     <string name="icon_only_menus_title">アイコンのみのメニュー</string>
     <string name="icon_only_menus_summary">ファイルとフォルダのメニューの操作をアイコンのみで表示します</string>
+    <string name="mass_rename_remove_fragments">削除する文字列（スペース区切り）</string>
 </resources>

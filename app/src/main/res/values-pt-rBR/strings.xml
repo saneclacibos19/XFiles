@@ -333,4 +333,5 @@ Monte esse local como pasta em outro app primeiro — RCX (rclone), Nextcloud ou
     <string name="mass_rename_undo_failed">Não foi possível desfazer: %1$d</string>
     <string name="icon_only_menus_title">Menus somente com ícones</string>
     <string name="icon_only_menus_summary">Mostrar ações nos menus de arquivos e pastas apenas como ícones</string>
+    <string name="mass_rename_remove_fragments">Trechos a remover (separados por espaços)</string>
 </resources>

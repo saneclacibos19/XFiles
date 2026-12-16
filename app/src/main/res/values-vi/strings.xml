@@ -333,4 +333,5 @@ Hãy gắn vị trí đó thành thư mục trong ứng dụng khác trước �
     <string name="mass_rename_undo_failed">Không thể hoàn tác: %1$d</string>
     <string name="icon_only_menus_title">Menu chỉ có biểu tượng</string>
     <string name="icon_only_menus_summary">Chỉ hiển thị hành động trong menu tệp và thư mục dưới dạng biểu tượng</string>
+    <string name="mass_rename_remove_fragments">Đoạn cần xóa (cách nhau bằng dấu cách)</string>
 </resources>

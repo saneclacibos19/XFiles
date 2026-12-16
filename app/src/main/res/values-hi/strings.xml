@@ -333,4 +333,5 @@
     <string name="mass_rename_undo_failed">वापस नहीं लाया जा सका: %1$d</string>
     <string name="icon_only_menus_title">सिर्फ़ आइकन वाले मेन्यू</string>
     <string name="icon_only_menus_summary">फ़ाइल और फ़ोल्डर मेन्यू में क्रियाएँ सिर्फ़ आइकन के रूप में दिखाएँ</string>
+    <string name="mass_rename_remove_fragments">हटाने वाले अंश (बीच में स्पेस दें)</string>
 </resources>

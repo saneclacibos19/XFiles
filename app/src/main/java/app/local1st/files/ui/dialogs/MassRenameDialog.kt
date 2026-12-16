@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +39,7 @@ import app.local1st.files.core.rename.RenameRule
 import app.local1st.files.core.rename.RenameTarget
 import app.local1st.files.core.rename.buildRenamePlan
 import app.local1st.files.core.rename.defaultChoices
+import app.local1st.files.core.rename.removalRules
 import app.local1st.files.core.rename.matches
 import app.local1st.files.core.rename.previewRenames
 import app.local1st.files.core.rename.splitName
@@ -58,6 +61,7 @@ fun MassRenameDialog(vm: MainViewModel, req: DialogRequest.MassRename, onDismiss
     var rules by remember(req) { mutableStateOf<List<RenameRule>>(emptyList()) }
     var choices by remember(req) { mutableStateOf<Map<Int, Map<String, Int?>>>(emptyMap()) }
     var globalChoices by remember(req) { mutableStateOf<Map<Int, Int?>>(emptyMap()) }
+    var removals by remember(req) { mutableStateOf("") }
     val currentPlan = plan
     if (currentPlan == null) {
         NameDialog(
@@ -65,15 +69,28 @@ fun MassRenameDialog(vm: MainViewModel, req: DialogRequest.MassRename, onDismiss
             initial = sample.name,
             confirmLabel = stringResource(R.string.rename),
             onDismiss = onDismiss,
+            extraField = {
+                OutlinedTextField(
+                    value = removals, onValueChange = { removals = it }, singleLine = true,
+                    label = { Text(stringResource(R.string.mass_rename_remove_fragments)) },
+                    placeholder = { Text("- _ (1)") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
             onConfirm = { newName ->
-                if (newName == sample.name) {
+                val explicit = removalRules(removals)
+                if (newName == sample.name && explicit.isEmpty()) {
                     onDismiss()
                 } else {
-                    val created = buildRenamePlan(sample.id, sample.name, newName, sample.isDir)
+                    val created = if (explicit.isEmpty()) {
+                         buildRenamePlan(sample.id, sample.name, newName, sample.isDir)
+                     } else {
+                         RenamePlan("", sample.name, newName, sample.isDir, explicit)
+                     }
                     plan = created
                     rules = created.rules
                     choices = defaultChoices(created, created.rules, targets)
-                    globalChoices = initialGlobalChoices(created.rules, targets, sample.id)
+                    globalChoices = initialGlobalChoices(created.rules, targets, created.sampleId)
                 }
             },
         )
@@ -83,17 +100,17 @@ fun MassRenameDialog(vm: MainViewModel, req: DialogRequest.MassRename, onDismiss
     val previews = previewRenames(currentPlan, targets, rules, choices)
     val ambiguous = rules.any { rule ->
         targets.any { target ->
-            target.id != sample.id && occurrenceCount(rule, target) > 1
+            target.id != currentPlan.sampleId && occurrenceCount(rule, target) > 1
         }
     }
     val onToggleExact: (Int) -> Unit = { index ->
         val updated = rules.map { if (it.index == index) it.copy(flexible = !it.flexible) else it }
         rules = updated
         choices = defaultChoices(currentPlan, updated, targets)
-        globalChoices = initialGlobalChoices(updated, targets, sample.id)
+        globalChoices = initialGlobalChoices(updated, targets, currentPlan.sampleId)
     }
     val onCycleGlobal: (RenameRule) -> Unit = { rule ->
-        val max = maxOccurrence(rule, targets, sample.id)
+        val max = maxOccurrence(rule, targets, currentPlan.sampleId)
         val current = globalChoices[rule.index]
         val next: Int? = when {
             max < 1 -> null
@@ -104,7 +121,7 @@ fun MassRenameDialog(vm: MainViewModel, req: DialogRequest.MassRename, onDismiss
         globalChoices = globalChoices + (rule.index to next)
         // A chosen occurrence the name lacks removes the rule for that name; no fallback.
         choices = choices + (rule.index to targets.associate { target ->
-            target.id to if (target.id == sample.id) null
+            target.id to if (target.id == currentPlan.sampleId) null
             else next?.takeIf { it <= occurrenceCount(rule, target) }
         })
     }
@@ -124,12 +141,12 @@ fun MassRenameDialog(vm: MainViewModel, req: DialogRequest.MassRename, onDismiss
         onDismiss()
     }
 
-    if (ambiguous) {
+    if (ambiguous || removals.isNotBlank()) {
         MassRenameOccurrencesDialog(
             previews = previews,
             rules = rules,
             targets = targets,
-            sampleId = sample.id,
+            sampleId = currentPlan.sampleId,
             choices = choices,
             globalChoices = globalChoices,
             onToggleExact = onToggleExact,
@@ -143,7 +160,7 @@ fun MassRenameDialog(vm: MainViewModel, req: DialogRequest.MassRename, onDismiss
             previews = previews,
             rules = rules,
             targets = targets,
-            sampleId = sample.id,
+            sampleId = currentPlan.sampleId,
             globalChoices = globalChoices,
             onToggleExact = onToggleExact,
             onCycleGlobal = onCycleGlobal,
@@ -273,15 +290,11 @@ private fun MassRenameOccurrencesDialog(
                                         val selected = choices[rule.index]?.get(target.id)
                                         val skip = stringResource(R.string.mass_rename_skip)
                                         val state = selected?.let { "$it/$count" } ?: skip
-                                        TextButton(
+                                        FilterChip(
+                                            selected = selected != null,
                                             onClick = { onCycleIndividual(rule, target) },
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                        ) {
-                                            Text(
-                                                "${ruleLabel(rule)} · $state",
-                                                style = MaterialTheme.typography.labelSmall,
-                                            )
-                                        }
+                                            label = { Text("${ruleLabel(rule)} · $state") },
+                                        )
                                     }
                                 }
                             }

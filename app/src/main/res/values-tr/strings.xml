@@ -333,4 +333,5 @@
     <string name="mass_rename_undo_failed">Geri alınamadı: %1$d</string>
     <string name="icon_only_menus_title">Yalnızca simgeli menüler</string>
     <string name="icon_only_menus_summary">Dosya ve klasör menülerindeki eylemleri yalnızca simge olarak göster</string>
+    <string name="mass_rename_remove_fragments">Silinecek parçalar (boşlukla ayırın)</string>
 </resources>
