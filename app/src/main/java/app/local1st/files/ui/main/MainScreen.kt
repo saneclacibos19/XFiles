@@ -128,7 +128,9 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
     val wideLayout = LocalConfiguration.current.screenWidthDp >= 700
 
     val selectionCount = activeState.selection.size
-    val selected = if (selectionCount > 0) vm.activeCtrl.selectionEntries() else emptyList()
+    val selected = remember(activePane, activeState.selection, activeState.nodes) {
+        if (selectionCount > 0) vm.activeCtrl.selectionEntries() else emptyList()
+    }
     val selectedFiles = selected.filter { !it.isDir }
     val canRestoreSelection = selected.isNotEmpty() && selected.all { entry ->
         entry.scheme == XId.SCHEME_FILE &&

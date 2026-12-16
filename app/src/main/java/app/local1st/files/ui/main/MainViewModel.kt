@@ -888,7 +888,7 @@ class MainViewModel : ViewModel() {
     fun cloneSelectionPathToOtherPane() {
         val entry = activeCtrl.selectionEntries().singleOrNull() ?: return
         val target = clonePathTargetId(entry) ?: return
-        inactiveCtrl.revealDirectory(target)
+        inactiveCtrl.revealDirectory(target, animate = false)
         setActivePane(1 - activePane.value)
     }
 
