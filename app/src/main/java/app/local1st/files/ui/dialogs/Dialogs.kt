@@ -935,7 +935,8 @@ private fun EntryMenuContent(
     }
 
     // A lone tile would stretch across the sheet; it reads better as the first row.
-    if (tiles.size == 1) {
+    val iconOnlyTiles = entry != null && iconOnlyMenus
+    if (tiles.size == 1 && !iconOnlyTiles) {
         groups.add(0, tiles.toList())
         tiles.clear()
     }
@@ -962,8 +963,8 @@ private fun EntryMenuContent(
                 }
             }
         }
-        if (tiles.isNotEmpty()) MenuTiles(tiles, iconOnlyMenus)
-        groups.filter { it.isNotEmpty() }.forEach { MenuGroup(it, iconOnlyMenus) }
+        if (tiles.isNotEmpty()) MenuTiles(tiles, iconOnlyTiles)
+        groups.filter { it.isNotEmpty() }.forEach { MenuGroup(it) }
     }
 }
 
@@ -982,7 +983,7 @@ private fun MenuTiles(actions: List<MenuAction>, iconOnly: Boolean = false) {
                 MenuTile(action, iconOnly, Modifier.weight(1f).fillMaxHeight())
             }
         }
-        val lines = if (iconOnly) emptyList() else actions.mapNotNull { action ->
+        val lines = actions.mapNotNull { action ->
             if (action.enabled) action.note else action.disabledReason?.let { MenuNote(it) }
         }.distinct()
         if (lines.isNotEmpty()) {
@@ -1035,7 +1036,7 @@ private fun MenuTile(action: MenuAction, iconOnly: Boolean = false, modifier: Mo
 /** Material 3 Expressive segmented list: rows of one group share a container, split by small gaps. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun MenuGroup(actions: List<MenuAction>, iconOnly: Boolean = false) {
+private fun MenuGroup(actions: List<MenuAction>) {
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         actions.forEachIndexed { index, action ->
             SegmentedListItem(
@@ -1045,16 +1046,12 @@ private fun MenuGroup(actions: List<MenuAction>, iconOnly: Boolean = false) {
                 // The default container is darker than the sheet in the dark theme, so the rows
                 // looked sunk into it. surfaceBright sits above the sheet in both themes.
                 colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-                leadingContent = {
-                    Icon(action.icon, contentDescription = if (iconOnly) action.label else null)
-                },
+                leadingContent = { Icon(action.icon, contentDescription = null) },
                 // A lone Copy tile becomes a row and keeps its note here.
-                supportingContent = if (iconOnly) null else {
-                    (if (action.enabled) action.note else action.disabledReason?.let { MenuNote(it) })
-                        ?.let { line -> { MenuNoteLine(line) } }
-                },
+                supportingContent = (if (action.enabled) action.note else action.disabledReason?.let { MenuNote(it) })
+                    ?.let { line -> { MenuNoteLine(line) } },
             ) {
-                if (!iconOnly) Text(action.label)
+                Text(action.label)
             }
         }
     }
