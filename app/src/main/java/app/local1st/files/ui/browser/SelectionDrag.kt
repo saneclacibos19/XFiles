@@ -144,39 +144,25 @@ internal suspend fun PointerInputScope.selectDragGestures(
         // press is a drag-select candidate, even before the timeout has decided.
         drag.pressCircle()
         var pointerY = down.position.y
-        // 0 = still held, 1 = released/cancelled before the timeout (the circle clickable owns it),
-        // 2 = cancelled by another handler (the list started scrolling).
-        var outcome = 0
         try {
-            withTimeout(viewConfiguration.longPressTimeoutMillis) {
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Final)
-                    val change = event.changes.firstOrNull { it.id == down.id }
-                    if (change == null) {
-                        outcome = 2
-                        break
+            // Final also receives the original down. Its consumption by the circle's clickable
+            // is expected; only subsequent consumed events cancel the hold.
+            awaitPointerEvent(PointerEventPass.Final)
+            val held = try {
+                withTimeout(viewConfiguration.longPressTimeoutMillis) {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                        if (change == null || !change.pressed || event.changes.fastAny { it.isConsumed }) break
+                        pointerY = change.position.y
                     }
-                    if (change.changedToUpIgnoreConsumed()) {
-                        outcome = 1
-                        break
-                    }
-                    if (event.changes.fastAny { it.isConsumed }) {
-                        outcome = 2
-                        break
-                    }
-                    pointerY = change.position.y
                 }
+                false
+            } catch (_: PointerEventTimeoutCancellationException) {
+                true
             }
-        } catch (_: PointerEventTimeoutCancellationException) {
-            // Held long enough: fall through to drag-select.
-        }
-        if (outcome != 0) {
-            drag.releaseCircle()
-            return@awaitEachGesture
-        }
-
-        drag.start(pointerY)
-        try {
+            if (!held) return@awaitEachGesture
+            drag.start(pointerY)
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id }
@@ -220,7 +206,6 @@ internal class SelectionDrag(
     /** True from a press on a selection circle until that press is released or ends. */
     fun isPressingCircle(): Boolean = pressingCircle
     fun pressCircle() { pressingCircle = true }
-    fun releaseCircle() { pressingCircle = false }
 
     /** True when (x, y) in list viewport coordinates is over a selectable row's toggle strip. */
     fun circleHit(x: Float, y: Float): Boolean {
