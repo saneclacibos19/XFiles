@@ -128,6 +128,8 @@ class MainViewModel : ViewModel() {
         navigation.navigate(AppScreen.Viewer(request), replaceTop = replacingViewer)
     }
 
+    internal class SnackbarAction(val message: String, val label: String, val run: () -> Unit)
+    internal val snackbarActions = MutableSharedFlow<SnackbarAction>(extraBufferCapacity = 1)
     val snackbar = MutableSharedFlow<String>(extraBufferCapacity = 8)
 
     val activeCtrl: PaneController get() = panes[activePane.value]

@@ -88,6 +88,11 @@ fun AppHost(vm: MainViewModel) {
     LaunchedEffect(vm) {
         vm.snackbar.collect { snackbarHostState.showSnackbar(it) }
     }
+    LaunchedEffect(vm) {
+        vm.snackbarActions.collect { action ->
+            if (snackbarHostState.showSnackbar(action.message, action.label, duration = androidx.compose.material3.SnackbarDuration.Long) == androidx.compose.material3.SnackbarResult.ActionPerformed) action.run()
+        }
+    }
     if (sessionReady) RequestNotificationPermission()
     if (sessionReady) LegacySafGrantHost(vm)
     if (sessionReady) SafLocationPickerHost(vm)

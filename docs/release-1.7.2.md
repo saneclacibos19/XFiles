@@ -1,4 +1,6 @@
-# XFiles 1.7.1
+# XFiles 1.7.2
+
+Based on the official XFiles 1.7.0 release, without later upstream development commits. This debug-signed APK can update the previous fork build if it uses the same signing key, but cannot update an official installation signed with the upstream release key.
 
 - **Clone a path to the other pane.** Select one item and tap the DNA icon to open the selected folder, or the selected file’s parent, in the other pane. No files are copied or moved.
 - **Select items by dragging.** Hold a selection circle and drag through the list. The list scrolls automatically near the edges.

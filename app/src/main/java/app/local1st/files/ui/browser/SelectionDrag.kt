@@ -208,7 +208,7 @@ internal class SelectionDrag(
     private val minSpeedPx = with(density) { SelectDragMinSpeed.toPx() }
     private val maxSpeedPx = with(density) { SelectDragMaxSpeed.toPx() }
     private val stopBelowPx = minSpeedPx * 0.05f
-    private val rowInsetPx = with(density) { RowInset.toPx() }
+    private val rowInsetPx = with(density) { 4.dp.toPx() }
     private val toggleWidthPx = with(density) { SelectionToggleWidth.toPx() }
 
     private var job: Job? = null

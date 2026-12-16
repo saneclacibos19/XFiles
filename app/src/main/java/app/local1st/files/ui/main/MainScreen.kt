@@ -336,7 +336,6 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                                 label = stringResource(R.string.clone_path_to_other_pane),
                                 icon = DnaHelixIcon,
                                 enabled = selectionCount == 1,
-                                modifier = Modifier.testTag("xfiles_clone_path"),
                             ) {
                                 vm.cloneSelectionPathToOtherPane()
                             }
