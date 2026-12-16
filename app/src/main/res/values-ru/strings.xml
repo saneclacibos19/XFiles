@@ -324,4 +324,16 @@
     <string name="mass_rename_undo_failed">Не удалось отменить: %1$d</string>
     <string name="icon_only_menus_title">Меню только с иконками</string>
     <string name="icon_only_menus_summary">Показывать действия в меню файлов и папок только значками</string>
+
+    <string name="search_presets_title">Пресеты</string>
+    <string name="search_presets_expand">Показать пресеты</string>
+    <string name="search_presets_collapse">Скрыть пресеты</string>
+    <string name="search_presets_applications">Приложения</string>
+    <string name="search_presets_video">Видео</string>
+    <string name="search_presets_audio">Аудио</string>
+    <string name="search_presets_images">Изображения</string>
+    <string name="search_presets_documents">Документы</string>
+    <string name="search_presets_apps_scope_note">Поиск по установленным и системным приложениям</string>
+    <string name="search_presets_apps_failed">Не удалось получить список приложений</string>
+    <string name="search_presets_open_folder">Открыть папку с файлом</string>
 </resources>
