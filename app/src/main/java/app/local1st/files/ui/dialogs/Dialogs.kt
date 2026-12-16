@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -130,6 +132,7 @@ import app.local1st.files.core.util.IntentUtils
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.main.MainViewModel
 import app.local1st.files.ui.main.isFileOperationDestination
+import app.local1st.files.ui.main.requestSmartRename
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -220,6 +223,32 @@ fun MainDialogs(vm: MainViewModel) {
             confirmLabel = stringResource(R.string.rename),
             onDismiss = dismiss,
             onConfirm = { vm.performRename(req.entry, it) },
+        )
+
+        is DialogRequest.MassRename -> MassRenameDialog(vm, req, dismiss)
+
+        is DialogRequest.MassRenameResult -> AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(stringResource(R.string.mass_rename_result_title)) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    item {
+                        Text(stringResource(R.string.mass_rename_result_summary, req.renamed, req.failures.size))
+                    }
+                    if (req.failures.isNotEmpty()) {
+                        item {
+                            Text(
+                                stringResource(R.string.mass_rename_result_failed_heading),
+                                modifier = Modifier.padding(top = 12.dp),
+                            )
+                        }
+                        items(req.failures) { failure ->
+                            Text(failure, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.close)) } },
         )
 
         is DialogRequest.NewFolder -> NameDialog(
@@ -505,7 +534,7 @@ private fun DontRemindRow(checked: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun NameDialog(
+internal fun NameDialog(
     title: String,
     initial: String,
     confirmLabel: String,
@@ -620,6 +649,7 @@ private fun EntryMenuContent(
     val entry = req.entry
     val context = Graph.appContext
     val clipboard = LocalClipboardManager.current
+    val iconOnlyMenus = Graph.settings.iconOnlyMenus.collectAsState(initial = false).value
     val mountedNow = Graph.roots.mountedVolumes.collectAsState().value
     val volumeRoots = mountedNow.map { it.path }
     val otherPaneDestination = vm.otherPaneDestination()
@@ -778,7 +808,7 @@ private fun EntryMenuContent(
         }
         if (canChange && !topLevelTrash) {
             tiles += MenuAction(stringResource(R.string.rename), Icons.Outlined.DriveFileRenameOutline) {
-                vm.requestRename(entry)
+                vm.requestSmartRename(entry)
             }
         }
         if (!entry.isDir) {
@@ -932,8 +962,8 @@ private fun EntryMenuContent(
                 }
             }
         }
-        if (tiles.isNotEmpty()) MenuTiles(tiles)
-        groups.filter { it.isNotEmpty() }.forEach { MenuGroup(it) }
+        if (tiles.isNotEmpty()) MenuTiles(tiles, iconOnlyMenus)
+        groups.filter { it.isNotEmpty() }.forEach { MenuGroup(it, iconOnlyMenus) }
     }
 }
 
@@ -942,17 +972,17 @@ private fun EntryMenuContent(
  * note of one that is on (where Copy and Move put files).
  */
 @Composable
-private fun MenuTiles(actions: List<MenuAction>) {
+private fun MenuTiles(actions: List<MenuAction>, iconOnly: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             actions.forEach { action ->
-                MenuTile(action, Modifier.weight(1f).fillMaxHeight())
+                MenuTile(action, iconOnly, Modifier.weight(1f).fillMaxHeight())
             }
         }
-        val lines = actions.mapNotNull { action ->
+        val lines = if (iconOnly) emptyList() else actions.mapNotNull { action ->
             if (action.enabled) action.note else action.disabledReason?.let { MenuNote(it) }
         }.distinct()
         if (lines.isNotEmpty()) {
@@ -968,33 +998,36 @@ private fun MenuTiles(actions: List<MenuAction>) {
 }
 
 @Composable
-private fun MenuTile(action: MenuAction, modifier: Modifier = Modifier) {
+private fun MenuTile(action: MenuAction, iconOnly: Boolean = false, modifier: Modifier = Modifier) {
     val labelStyle = MaterialTheme.typography.labelMedium
     FilledTonalButton(
         onClick = action.onClick,
         // Expressive: rounded at rest, squarer under the finger.
         shapes = ButtonShapes(shape = RoundedCornerShape(20.dp), pressedShape = RoundedCornerShape(10.dp)),
         enabled = action.enabled,
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
-        modifier = modifier.heightIn(min = 72.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = if (iconOnly) 8.dp else 12.dp),
+        modifier = modifier.heightIn(min = if (iconOnly) 52.dp else 72.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(action.icon, contentDescription = null)
-            Spacer(Modifier.height(6.dp))
-            // Long single words (Umbenennen, Переименовать) shrink, then hyphenate onto a
-            // second line, instead of breaking mid-word.
-            Text(
-                action.label,
-                style = labelStyle.copy(hyphens = Hyphens.Auto),
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 10.sp,
-                    maxFontSize = labelStyle.fontSize,
-                    stepSize = 0.5.sp,
-                ),
-            )
+            // The menu's only text becomes the icon's name for screen readers.
+            Icon(action.icon, contentDescription = if (iconOnly) action.label else null)
+            if (!iconOnly) {
+                Spacer(Modifier.height(6.dp))
+                // Long single words (Umbenennen, Переименовать) shrink, then hyphenate onto a
+                // second line, instead of breaking mid-word.
+                Text(
+                    action.label,
+                    style = labelStyle.copy(hyphens = Hyphens.Auto),
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp,
+                        maxFontSize = labelStyle.fontSize,
+                        stepSize = 0.5.sp,
+                    ),
+                )
+            }
         }
     }
 }
@@ -1002,7 +1035,7 @@ private fun MenuTile(action: MenuAction, modifier: Modifier = Modifier) {
 /** Material 3 Expressive segmented list: rows of one group share a container, split by small gaps. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun MenuGroup(actions: List<MenuAction>) {
+private fun MenuGroup(actions: List<MenuAction>, iconOnly: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         actions.forEachIndexed { index, action ->
             SegmentedListItem(
@@ -1012,12 +1045,16 @@ private fun MenuGroup(actions: List<MenuAction>) {
                 // The default container is darker than the sheet in the dark theme, so the rows
                 // looked sunk into it. surfaceBright sits above the sheet in both themes.
                 colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-                leadingContent = { Icon(action.icon, contentDescription = null) },
+                leadingContent = {
+                    Icon(action.icon, contentDescription = if (iconOnly) action.label else null)
+                },
                 // A lone Copy tile becomes a row and keeps its note here.
-                supportingContent = (if (action.enabled) action.note else action.disabledReason?.let { MenuNote(it) })
-                    ?.let { line -> { MenuNoteLine(line) } },
+                supportingContent = if (iconOnly) null else {
+                    (if (action.enabled) action.note else action.disabledReason?.let { MenuNote(it) })
+                        ?.let { line -> { MenuNoteLine(line) } }
+                },
             ) {
-                Text(action.label)
+                if (!iconOnly) Text(action.label)
             }
         }
     }

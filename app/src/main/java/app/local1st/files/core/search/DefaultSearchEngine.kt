@@ -58,8 +58,16 @@ class DefaultSearchEngine(
         var lastProgress = roundStart
     }
 
-    override fun search(scope: SearchScope, query: String, toTheEnd: Boolean): Flow<SearchEvent> = flow {
-        val matcher = buildMatcher(query)
+    override fun search(
+        scope: SearchScope,
+        query: String,
+        toTheEnd: Boolean,
+        filter: ((XEntry) -> Boolean)?,
+    ): Flow<SearchEvent> = flow {
+        val nameMatches = buildMatcher(query)
+        val matcher: (XEntry) -> Boolean = { entry ->
+            nameMatches(entry.name) && (filter == null || filter(entry))
+        }
         // One mount read for the whole search. A pending snapshot scans StorageManager,
         // and doing that once per file stalls a large search.
         val mounts = volumeRoots()
@@ -73,7 +81,12 @@ class DefaultSearchEngine(
                 walk(listOf(root), matcher, mounts, Rules(allowBin, intoArchives = true), run)
             }
             SearchScope.AllStorage -> {
-                val covered = index?.let { coveredRoots(it, mounts) }.orEmpty()
+                // The index answers name queries only, so a type filter walks every volume.
+                val covered = if (filter == null) {
+                    index?.let { coveredRoots(it, mounts) }.orEmpty()
+                } else {
+                    emptyList()
+                }
                 val answered = if (covered.isEmpty()) emptySet() else fromIndex(query, matcher, covered, mounts, run)
                 answered != null &&
                     walk(
@@ -102,7 +115,7 @@ class DefaultSearchEngine(
      */
     private suspend fun FlowCollector<SearchEvent>.fromIndex(
         query: String,
-        matcher: (String) -> Boolean,
+        matcher: (XEntry) -> Boolean,
         roots: List<String>,
         mounts: List<String>,
         run: Run,
@@ -121,7 +134,7 @@ class DefaultSearchEngine(
             currentCoroutineContext().ensureActive()
             // A row can be stale. The stat also brings the bin and symlink checks a listing has.
             val entry = local.stat(XId.file(path)) ?: continue
-            if (isDeniedPath(entry, allowBin = false, mounts) || !matcher(entry.name)) continue
+            if (isDeniedPath(entry, allowBin = false, mounts) || !matcher(entry)) continue
             if (run.hits == maxHits) {
                 if (batch.isNotEmpty()) emit(SearchEvent.Hits(batch))
                 return null
@@ -140,7 +153,7 @@ class DefaultSearchEngine(
     /** Breadth-first below [roots]. False once [maxHits] is passed. */
     private suspend fun FlowCollector<SearchEvent>.walk(
         roots: List<XEntry>,
-        matcher: (String) -> Boolean,
+        matcher: (XEntry) -> Boolean,
         mounts: List<String>,
         rules: Rules,
         run: Run,
@@ -182,7 +195,7 @@ class DefaultSearchEngine(
                 run.examined++
                 if (isDeniedPath(child, rules.allowBin, mounts)) continue
 
-                if (matcher(child.name)) {
+                if (matcher(child)) {
                     if (run.hits == maxHits) {
                         if (batch.isNotEmpty()) emit(SearchEvent.Hits(batch))
                         return false

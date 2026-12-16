@@ -258,6 +258,7 @@ class SettingsRepo(private val context: Context) {
     private val keyConfirmRecycleBin = booleanPreferencesKey("confirm_recycle_bin")
     private val keyThemeMode = stringPreferencesKey("theme_mode")
     private val keyDynamicColor = booleanPreferencesKey("dynamic_color")
+    private val keyIconOnlyMenus = booleanPreferencesKey("icon_only_menus")
     private val keyTextWrap = booleanPreferencesKey("text_wrap")
     private val keyTextScale = floatPreferencesKey("text_scale")
     private val keyRootEnabled = booleanPreferencesKey("root_enabled")
@@ -314,6 +315,8 @@ class SettingsRepo(private val context: Context) {
     val themeMode: Flow<ThemeMode> =
         setting { runCatching { ThemeMode.valueOf(it[keyThemeMode] ?: "") }.getOrDefault(ThemeMode.SYSTEM) }
     val dynamicColor: Flow<Boolean> = setting { it[keyDynamicColor] ?: true }
+    /** Context menus show only icons when the user turns this on. */
+    val iconOnlyMenus: Flow<Boolean> = setting { it[keyIconOnlyMenus] ?: false }
 
     /**
      * Whether the text viewer breaks long lines to the window. Off by default: wrapping is what
@@ -476,6 +479,9 @@ class SettingsRepo(private val context: Context) {
         LaunchTheme.persist(context, value)
     }
     suspend fun setDynamicColor(value: Boolean) = context.dataStore.edit { it[keyDynamicColor] = value }
+    suspend fun setIconOnlyMenus(value: Boolean) = context.dataStore.edit {
+        it[keyIconOnlyMenus] = value
+    }
     suspend fun setTextWrap(value: Boolean) = context.dataStore.edit { it[keyTextWrap] = value }
     suspend fun setTextScale(value: Float) = context.dataStore.edit { it[keyTextScale] = value }
     suspend fun setRootEnabled(value: Boolean) = context.dataStore.edit { it[keyRootEnabled] = value }

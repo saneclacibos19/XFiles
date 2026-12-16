@@ -879,6 +879,17 @@ class MainViewModel : ViewModel() {
 
     // ---- file operations ----
 
+    /**
+     * Shows the single selected entry's path in the other pane without copying anything:
+     * a folder opens as itself, a file as its parent folder. Then the other pane becomes active.
+     */
+    fun cloneSelectionPathToOtherPane() {
+        val entry = activeCtrl.selectionEntries().singleOrNull() ?: return
+        val target = clonePathTargetId(entry) ?: return
+        inactiveCtrl.revealDirectory(target)
+        setActivePane(1 - activePane.value)
+    }
+
     /** Copies or moves the active pane's selection directly into the other pane's folder. */
     fun copySelection(move: Boolean, sources: List<XEntry> = activeCtrl.selectionEntries()) {
         if (sources.isEmpty()) return
@@ -1241,6 +1252,10 @@ class MainViewModel : ViewModel() {
         return null
     }
 }
+
+/** The folder a clone shows in the other pane: a folder itself, a file its parent folder. */
+internal fun clonePathTargetId(entry: XEntry): String? =
+    if (entry.isDir) entry.id else XId.parent(entry.id)
 
 internal fun isFileOperationDestination(
     dest: XEntry?,

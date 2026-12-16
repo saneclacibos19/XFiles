@@ -22,6 +22,10 @@ sealed interface DialogRequest {
 
     data object ConfirmEmptyTrash : DialogRequest
     data class Rename(val entry: XEntry) : DialogRequest
+    /** Batch rename: [sample] is the context-menu object, [entries] the active pane's selection. */
+    data class MassRename(val sample: XEntry, val entries: List<XEntry>) : DialogRequest
+    /** Some batch renames did not happen; [failures] names each object and its reason. */
+    data class MassRenameResult(val renamed: Int, val failures: List<String>) : DialogRequest
     data class NewFolder(val parent: XEntry) : DialogRequest
     data class NewTextFile(val parent: XEntry) : DialogRequest
     data class Details(val entry: XEntry) : DialogRequest

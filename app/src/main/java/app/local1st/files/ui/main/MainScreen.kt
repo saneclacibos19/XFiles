@@ -88,6 +88,7 @@ import app.local1st.files.core.fs.XEntry
 import app.local1st.files.ui.browser.CrumbBarHeight
 import app.local1st.files.ui.browser.PaneView
 import app.local1st.files.ui.dialogs.paneLocationPath
+import app.local1st.files.ui.components.DnaHelixIcon
 import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.dialogs.DialogRequest
 
@@ -330,6 +331,14 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                                 enabled = canUseOtherPane,
                             ) {
                                 vm.copySelection(move = true)
+                            }
+                            TooltipIconButton(
+                                label = stringResource(R.string.clone_path_to_other_pane),
+                                icon = DnaHelixIcon,
+                                enabled = selectionCount == 1,
+                                modifier = Modifier.testTag("xfiles_clone_path"),
+                            ) {
+                                vm.cloneSelectionPathToOtherPane()
                             }
                             if (canRestoreSelection) {
                                 TooltipIconButton(

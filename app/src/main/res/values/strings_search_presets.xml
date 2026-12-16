@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_presets_title">Presets</string>
+    <string name="search_presets_expand">Show presets</string>
+    <string name="search_presets_collapse">Hide presets</string>
+    <string name="search_presets_applications">Applications</string>
+    <string name="search_presets_video">Video</string>
+    <string name="search_presets_audio">Audio</string>
+    <string name="search_presets_images">Images</string>
+    <string name="search_presets_documents">Documents</string>
+    <string name="search_presets_apps_scope_note">Searches installed and system apps</string>
+    <string name="search_presets_apps_failed">Could not list apps</string>
+    <string name="search_presets_open_folder">Open containing folder</string>
+</resources>

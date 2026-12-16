@@ -1439,6 +1439,75 @@ class PaneController(
     }
 
     /**
+     * Reveals one app row under its App Manager category. An app id's parent is the apps
+     * root, not the category that lists it, so the category is expanded explicitly and the
+     * row is scrolled to and marked like a search hit.
+     */
+    fun revealAppsEntry(categoryId: String, appId: String) {
+        finishStartupRestoreForInteraction()
+        highlightedId.value = null
+        val reveal = ++revealGeneration
+        scope.launch {
+            val path = expandPathTo(categoryId) ?: return@launch
+            if (reveal != revealGeneration) return@launch
+            val category = findEntry(categoryId) ?: return@launch
+            markExpanded(category.id)
+            val current = tree.value
+            if (current.children[category.id] == null || category.id in current.errors) {
+                loadNow(category)
+            }
+            focusedDirId.value = paneFocus(categoryId)
+            if (shownRowOnPath(
+                    path + appId,
+                    tree.value.roots,
+                    tree.value.expanded,
+                    tree.value.children,
+                    (sortSpec.value ?: SortSpec()).showHidden,
+                ) == null
+            ) return@launch
+            pendingScroll.value = ScrollRequest(appId, animate = false, highlight = true)
+        }
+    }
+
+    /**
+     * Opens the folder [id] itself: expands the path above it, expands it, focuses it and
+     * brings its row on screen with its contents below. Used when a path is cloned into the
+     * other pane, and when a search hit asks for the folder that holds a file.
+     */
+    fun revealDirectory(id: String, animate: Boolean = true, highlight: Boolean = false) {
+        finishStartupRestoreForInteraction()
+        if (highlight) highlightedId.value = null
+        val reveal = ++revealGeneration
+        scope.launch {
+            val path = expandPathTo(id) ?: return@launch
+            if (reveal != revealGeneration) return@launch
+            val dir = findEntry(id) ?: withContext(Dispatchers.IO) {
+                runCatching { registry.forId(id).stat(id) }.getOrNull()
+            }
+            if (dir != null && dir.isContainer) {
+                markExpanded(dir.id)
+                val current = tree.value
+                if (current.children[dir.id] == null || dir.id in current.errors) loadNow(dir)
+            }
+            focusedDirId.value = paneFocus(id)
+            val current = tree.value
+            val row = shownRowOnPath(
+                path = path,
+                roots = current.roots,
+                expanded = current.expanded,
+                children = current.children,
+                showHidden = (sortSpec.value ?: SortSpec()).showHidden,
+            ) ?: return@launch
+            pendingScroll.value = ScrollRequest(
+                id = row.id,
+                animate = animate,
+                key = row.key,
+                highlight = highlight && row.id == id,
+            )
+        }
+    }
+
+    /**
      * Expands the folders above [id], then has the list bring its row on screen. See
      * [ScrollRequest] for [animate] and [highlight].
      */
@@ -1700,6 +1769,23 @@ class PaneController(
                 sel.containsAll(kidIds) -> outside
                 else -> outside + entry.id
             }
+        }
+    }
+
+    /**
+     * Adds [entry] to the selection without ever removing one. Used by drag-select, where a
+     * finger passing the same row twice must not untick it. A folder and its contents are
+     * still never selected together, as in [toggleSelect]: a conflicting new row is skipped
+     * rather than dropping what the user already selected.
+     */
+    fun addSelection(entry: XEntry) {
+        if (!selectable(entry)) return
+        selection.update { sel ->
+            if (entry.id in sel) return@update sel
+            val conflicts = sel.any {
+                isAncestorOf(it, entry.id) || isAncestorOf(entry.id, it)
+            }
+            if (conflicts) sel else sel + entry.id
         }
     }
 

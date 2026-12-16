@@ -45,6 +45,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -168,6 +173,28 @@ fun PaneView(
         controller.onScrollRequestHandled(request, shown = true)
     }
 
+    // Drag-select: a hold on a row's selection toggle, then drag, selects rows the finger crosses.
+    val dragScope = androidx.compose.runtime.rememberCoroutineScope()
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val dragRows = rememberUpdatedState(state.nodes)
+    val dragActivate = rememberUpdatedState(onActivate)
+    val dragEnabled = rememberUpdatedState(!state.snapshotOnly)
+    val selectionDrag = remember(controller, listState, dragScope, density, layoutDirection) {
+        SelectionDrag(
+            scope = dragScope,
+            listState = listState,
+            controller = controller,
+            rows = { dragRows.value },
+            density = density,
+            layoutDirection = layoutDirection,
+            onStart = {
+                dragActivate.value()
+                controller.clearHighlight()
+            },
+        )
+    }
+
     Surface(
         modifier = modifier.fillMaxSize(),
         color = if (active) MaterialTheme.colorScheme.surface
@@ -198,7 +225,9 @@ fun PaneView(
                         top = statusPad + 8.dp + CrumbBarHeight,
                         bottom = contentPadding.calculateBottomPadding(),
                     ),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().pointerInput(selectionDrag) {
+                        selectDragGestures(selectionDrag) { dragEnabled.value }
+                    },
                 ) {
                     items(
                         count = state.nodes.size,
@@ -216,6 +245,7 @@ fun PaneView(
                                 onOpenEntry(node.entry)
                             },
                             onLongClick = {
+                                if (selectionDrag.isPressingCircle()) return@EntryRow
                                 onActivate()
                                 controller.clearHighlight()
                                 onEntryMenu(node.entry)

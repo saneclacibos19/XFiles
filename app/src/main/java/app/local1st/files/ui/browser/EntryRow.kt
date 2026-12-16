@@ -95,7 +95,7 @@ private val ChevronSize = 12.dp
 private val IndentWidth = ChevronGapStart + ChevronSize
 private val RowHeight = 56.dp
 private val RowCorner = 12.dp
-private val SelectionToggleWidth = 48.dp
+internal val SelectionToggleWidth = 48.dp
 private val HighlightStroke = 2.dp
 private const val HIGHLIGHT_ALPHA = 0.24f
 private const val HIGHLIGHT_IN_MS = 250
@@ -106,6 +106,17 @@ private const val HIGHLIGHT_IN_MS = 250
  */
 fun treeIndentColumns(rowWidth: Dp): Int =
     (rowWidth * 0.25f / IndentWidth).toInt().coerceAtLeast(2)
+
+/** Whether this entry gets a selection toggle (volumes and pseudo-nodes do not). */
+internal fun XEntry.isSelectableRow(): Boolean =
+    kind != EntryKind.VOLUME_INTERNAL &&
+        kind != EntryKind.VOLUME_SD &&
+        kind != EntryKind.VOLUME_USB &&
+        kind != EntryKind.APPS_ROOT &&
+        kind != EntryKind.ROOT &&
+        kind != EntryKind.LOCATION &&
+        kind != EntryKind.APP_COMPONENT_GROUP &&
+        kind != EntryKind.APP_COMPONENT
 
 /** Action row shown after the pane-root list; same geometry as a depth-0 [EntryRow]. */
 @Composable
@@ -190,12 +201,7 @@ fun EntryRow(
     val isVolume = entry.kind == EntryKind.VOLUME_INTERNAL ||
         entry.kind == EntryKind.VOLUME_SD ||
         entry.kind == EntryKind.VOLUME_USB
-    val selectable = !isVolume &&
-        entry.kind != EntryKind.APPS_ROOT &&
-        entry.kind != EntryKind.ROOT &&
-        entry.kind != EntryKind.LOCATION &&
-        entry.kind != EntryKind.APP_COMPONENT_GROUP &&
-        entry.kind != EntryKind.APP_COMPONENT
+    val selectable = entry.isSelectableRow()
 
     val background = when {
         selected -> MaterialTheme.colorScheme.secondaryContainer

@@ -74,6 +74,13 @@ interface SearchEngine {
      *
      * [query] is matched case-insensitively as a substring; with '*' or '?' wildcards it must
      * match the whole name. A walk pauses after each round of searching unless [toTheEnd].
+     * When [filter] is present, an entry matches only if the name query and [filter] both do;
+     * an empty query matches every name. Index-backed scopes fall back to a walk for a filter.
      */
-    fun search(scope: SearchScope, query: String, toTheEnd: Boolean = false): Flow<SearchEvent>
+    fun search(
+        scope: SearchScope,
+        query: String,
+        toTheEnd: Boolean = false,
+        filter: ((XEntry) -> Boolean)? = null,
+    ): Flow<SearchEvent>
 }

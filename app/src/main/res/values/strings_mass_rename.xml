@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mass_rename_confirm_title">Rename %1$d</string>
+    <string name="mass_rename_confirm_message">%1$d of %2$d objects will be renamed.</string>
+    <string name="mass_rename_rules">Rules from the sample</string>
+    <string name="mass_rename_number_word">number</string>
+    <string name="mass_rename_number_pattern">%1$s%2$s%3$s</string>
+    <string name="mass_rename_quoted">“%1$s”</string>
+    <string name="mass_rename_pattern_toggle">Use number pattern</string>
+    <string name="mass_rename_exact_toggle">Use exact match</string>
+    <string name="mass_rename_skip">Do not apply</string>
+    <string name="mass_rename_occurrences_title">Choose matches</string>
+    <string name="mass_rename_occurrences_hint">Pick which occurrence each rule changes. A rule without that occurrence in a name is skipped for it.</string>
+    <string name="mass_rename_sample_note">Sample — kept as edited</string>
+    <string name="mass_rename_global_prefix">All: %1$s</string>
+    <string name="mass_rename_problem_empty">Name would be empty</string>
+    <string name="mass_rename_problem_invalid">Name contains a forbidden character</string>
+    <string name="mass_rename_problem_too_long">Name is too long</string>
+    <string name="mass_rename_problem_collision">Name would clash with another object</string>
+    <string name="mass_rename_problem_cycle">Names would swap in a cycle</string>
+    <string name="mass_rename_problem_not_writable">Not writable</string>
+    <string name="mass_rename_problem_cannot_check">Cannot check the folder</string>
+    <string name="mass_rename_done">Renamed: %1$d</string>
+    <string name="mass_rename_nothing">Nothing to rename</string>
+    <string name="mass_rename_result_title">Rename result</string>
+    <string name="mass_rename_result_summary">Renamed: %1$d\nFailed: %2$d</string>
+    <string name="mass_rename_result_failed_heading">Not renamed:</string>
+    <string name="mass_rename_undo_done">Renames undone: %1$d</string>
+    <string name="mass_rename_undo_failed">Could not undo: %1$d</string>
+</resources>

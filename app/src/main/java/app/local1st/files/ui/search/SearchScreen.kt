@@ -31,6 +31,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -66,12 +68,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.local1st.files.R
+import app.local1st.files.core.fs.AppsFileSystem
+import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.XEntry
+import app.local1st.files.core.fs.XId
 import app.local1st.files.core.search.Resume
 import app.local1st.files.core.search.SearchEvent
 import app.local1st.files.core.search.SearchHit
 import app.local1st.files.core.search.SearchOutcome
+import app.local1st.files.core.search.SearchPreset
 import app.local1st.files.core.search.SearchScope
+import app.local1st.files.core.search.apkFolderWithinRoots
+import app.local1st.files.core.search.appSearchFlow
+import app.local1st.files.core.thumb.AppIcon
 import app.local1st.files.core.util.Format
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.browser.EntryIcon
@@ -80,6 +89,7 @@ import app.local1st.files.ui.dialogs.searchHitLocation
 import app.local1st.files.ui.main.MainViewModel
 import app.local1st.files.ui.navigationBarsStable
 import app.local1st.files.ui.topBarsStable
+import coil3.compose.AsyncImage
 import java.io.IOException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.coroutineScope
@@ -108,11 +118,14 @@ fun SearchScreen(
     val r = root
     val close = onBack
     val searchFailed = stringResource(R.string.search_failed)
+    val appsFailed = stringResource(R.string.search_presets_apps_failed)
 
     // Navigation 3 retains saveable entry state while another destination is on top.
     var query by rememberSaveable { mutableStateOf("") }
     // Every volume instead of the folder search was opened from.
     var allStorage by rememberSaveable { mutableStateOf(false) }
+    var preset by rememberSaveable { mutableStateOf<SearchPreset?>(null) }
+    var presetsExpanded by rememberSaveable { mutableStateOf(false) }
     // Chosen at a pause. Later queries on this screen then run to the end as well.
     var toTheEnd by rememberSaveable { mutableStateOf(false) }
     val results = remember { mutableStateListOf<SearchHit>() }
@@ -127,18 +140,19 @@ fun SearchScreen(
 
     LaunchedEffect(r.id) {
         combine(
-            // Typing waits for a pause; a scope change searches again at once.
+            // Typing waits for a pause; a scope or preset change searches again at once.
             snapshotFlow { query.trim() }.debounce(DEBOUNCE_MS),
             snapshotFlow { allStorage },
-        ) { q, all -> q to all }
-            .collectLatest { (q, all) ->
+            snapshotFlow { preset },
+        ) { q, all, activePreset -> Triple(q, all, activePreset) }
+            .collectLatest { (q, all, activePreset) ->
                 results.clear()
                 examined = 0
                 paused = null
                 outcome = null
                 stopped = false
                 error = null
-                if (q.length < MIN_QUERY_LENGTH) {
+                if (activePreset == null && q.length < MIN_QUERY_LENGTH) {
                     phase = SearchPhase.IDLE
                     return@collectLatest
                 }
@@ -146,24 +160,36 @@ fun SearchScreen(
                 coroutineScope {
                     val job = launch {
                         try {
-                            val scope = if (all) SearchScope.AllStorage else SearchScope.Subtree(r)
-                            Graph.searchEngine.search(scope, q, toTheEnd)
-                                .collect { event ->
-                                    when (event) {
-                                        is SearchEvent.Hits -> results.addAll(event.hits)
-                                        is SearchEvent.Progress -> examined = event.examined
-                                        is SearchEvent.Paused -> {
-                                            examined = event.examined
-                                            paused = event
-                                            phase = SearchPhase.PAUSED
-                                        }
-                                        is SearchEvent.Finished -> {
-                                            examined = event.examined
-                                            outcome = event.outcome
-                                            phase = SearchPhase.DONE
-                                        }
+                            val events = when (activePreset) {
+                                SearchPreset.APPLICATIONS -> {
+                                    val apps = Graph.fsRegistry.forScheme(XId.SCHEME_APPS) as? AppsFileSystem
+                                        ?: throw IOException(appsFailed)
+                                    appSearchFlow(apps, q)
+                                }
+                                else -> {
+                                    val scope = if (all) SearchScope.AllStorage else SearchScope.Subtree(r)
+                                    val filter: ((XEntry) -> Boolean)? = activePreset?.let { active ->
+                                        { entry: XEntry -> active.matches(entry) }
+                                    }
+                                    Graph.searchEngine.search(scope, q, toTheEnd, filter)
+                                }
+                            }
+                            events.collect { event ->
+                                when (event) {
+                                    is SearchEvent.Hits -> results.addAll(event.hits)
+                                    is SearchEvent.Progress -> examined = event.examined
+                                    is SearchEvent.Paused -> {
+                                        examined = event.examined
+                                        paused = event
+                                        phase = SearchPhase.PAUSED
+                                    }
+                                    is SearchEvent.Finished -> {
+                                        examined = event.examined
+                                        outcome = event.outcome
+                                        phase = SearchPhase.DONE
                                     }
                                 }
+                            }
                         } catch (e: IOException) {
                             error = e.message ?: searchFailed
                             phase = SearchPhase.DONE
@@ -245,9 +271,25 @@ fun SearchScreen(
                 ScopeChips(
                     folderName = r.name,
                     allStorage = allStorage,
+                    enabled = preset != SearchPreset.APPLICATIONS,
                     onAllStorageChange = { allStorage = it },
                 )
-                if (allStorage) {
+                SearchPresetSection(
+                    expanded = presetsExpanded,
+                    onExpandedChange = { presetsExpanded = it },
+                    selected = preset,
+                    onSelect = { preset = it },
+                )
+                if (preset == SearchPreset.APPLICATIONS) {
+                    Text(
+                        stringResource(R.string.search_presets_apps_scope_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } else if (allStorage) {
                     Text(
                         stringResource(R.string.search_all_storage_note),
                         style = MaterialTheme.typography.bodySmall,
@@ -349,8 +391,10 @@ fun SearchScreen(
                         SearchPhase.PAUSED -> {}
                         // A stopped search did not look everywhere, so "no results" is not known.
                         SearchPhase.DONE -> if (error == null && !stopped) {
+                            val trimmed = query.trim()
                             Text(
-                                stringResource(R.string.no_results_for, query.trim()),
+                                if (trimmed.isEmpty()) stringResource(R.string.no_results)
+                                else stringResource(R.string.no_results_for, trimmed),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -365,12 +409,21 @@ fun SearchScreen(
                     ),
                 ) {
                     items(results, key = { it.entry.id }) { hit ->
-                        SearchHitRow(
-                            hit,
-                            volumeRoots,
-                            binName,
-                            onClick = { vm.revealSearchHit(hit.entry.id) },
-                        )
+                        if (hit.entry.kind == EntryKind.APP) {
+                            AppSearchHitRow(
+                                hit,
+                                volumeRoots,
+                                onClick = { vm.revealSearchApp(hit.entry.id, hit.parentId) },
+                                onOpenFolder = { folder -> vm.revealSearchFolder(folder) },
+                            )
+                        } else {
+                            SearchHitRow(
+                                hit,
+                                volumeRoots,
+                                binName,
+                                onClick = { vm.revealSearchHit(hit.entry.id) },
+                            )
+                        }
                     }
                 }
             }
@@ -383,6 +436,7 @@ fun SearchScreen(
 private fun ScopeChips(
     folderName: String,
     allStorage: Boolean,
+    enabled: Boolean,
     onAllStorageChange: (Boolean) -> Unit,
 ) {
     Row(
@@ -395,6 +449,7 @@ private fun ScopeChips(
         FilterChip(
             selected = !allStorage,
             onClick = { onAllStorageChange(false) },
+            enabled = enabled,
             label = { Text(folderName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = {
                 Icon(
@@ -409,6 +464,7 @@ private fun ScopeChips(
         FilterChip(
             selected = allStorage,
             onClick = { onAllStorageChange(true) },
+            enabled = enabled,
             label = { Text(stringResource(R.string.search_all_storage), maxLines = 1) },
             leadingIcon = {
                 Icon(
@@ -419,6 +475,64 @@ private fun ScopeChips(
             },
         )
     }
+}
+
+/** Compact collapsible picker for the ready-made filters. */
+@Composable
+private fun SearchPresetSection(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    selected: SearchPreset?,
+    onSelect: (SearchPreset?) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onExpandedChange(!expanded) }
+                .padding(horizontal = 24.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.search_presets_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                contentDescription = stringResource(
+                    if (expanded) R.string.search_presets_collapse else R.string.search_presets_expand,
+                ),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        if (expanded) {
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SearchPreset.entries.forEach { preset ->
+                    FilterChip(
+                        selected = selected == preset,
+                        onClick = { onSelect(if (selected == preset) null else preset) },
+                        label = { Text(stringResource(preset.label())) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun SearchPreset.label(): Int = when (this) {
+    SearchPreset.APPLICATIONS -> R.string.search_presets_applications
+    SearchPreset.VIDEO -> R.string.search_presets_video
+    SearchPreset.AUDIO -> R.string.search_presets_audio
+    SearchPreset.IMAGES -> R.string.search_presets_images
+    SearchPreset.DOCUMENTS -> R.string.search_presets_documents
 }
 
 @Composable
@@ -471,6 +585,56 @@ private fun SearchHitRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+/** App result: App Manager icon and badge, with an optional jump to the APK's folder. */
+@Composable
+private fun AppSearchHitRow(
+    hit: SearchHit,
+    volumeRoots: List<String>,
+    onClick: () -> Unit,
+    onOpenFolder: (String) -> Unit,
+) {
+    val entry = hit.entry
+    val folder = apkFolderWithinRoots(entry.localPath, volumeRoots)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            model = AppIcon(entry.path),
+            contentDescription = null,
+            modifier = Modifier.size(32.dp),
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                entry.name,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            entry.badge?.takeIf { it.isNotEmpty() }?.let { badge ->
+                Text(
+                    badge,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (folder != null) {
+            TooltipIconButton(
+                stringResource(R.string.search_presets_open_folder),
+                Icons.Outlined.Folder,
+                onClick = { onOpenFolder(folder) },
+            )
         }
     }
 }

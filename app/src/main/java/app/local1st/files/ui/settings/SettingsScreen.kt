@@ -88,6 +88,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     val themeMode = settings.themeMode.collectSetting(ThemeMode.SYSTEM)
     val dynamicColor = settings.dynamicColor.collectSetting(true)
+    val iconOnlyMenus = settings.iconOnlyMenus.collectSetting(false)
     val showHidden = settings.showHidden.collectSetting(false)
     val dirsFirst = settings.dirsFirst.collectSetting(true)
     val collapseSiblingFolders = settings.collapseSiblingFolders.collectSetting(true)
@@ -177,6 +178,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                     subtitle = stringResource(R.string.dynamic_color_summary),
                     checked = dynamicColor,
                     onCheckedChange = { scope.launch { settings.setDynamicColor(it) } },
+                )
+                SwitchRow(
+                    title = stringResource(R.string.icon_only_menus_title),
+                    subtitle = stringResource(R.string.icon_only_menus_summary),
+                    checked = iconOnlyMenus,
+                    onCheckedChange = { scope.launch { settings.setIconOnlyMenus(it) } },
                 )
 
                 SectionHeader(stringResource(R.string.browsing))
